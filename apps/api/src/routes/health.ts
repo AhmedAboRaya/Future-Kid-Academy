@@ -22,6 +22,15 @@ export function healthRouter(deps: { db: Database; redis: Redis }): Router {
     res.json(body)
   })
 
+  router.get('/db', async (_req, res) => {
+    try {
+      const ok = await pingDatabase(deps.db)
+      res.json({ status: ok ? 'ok' : 'fail', database: ok ? 'connected' : 'disconnected' })
+    } catch (err: any) {
+      res.status(500).json({ status: 'fail', error: err?.message || String(err) })
+    }
+  })
+
   router.get('/ready', async (_req, res) => {
     const [database, redis] = await Promise.all([pingDatabase(deps.db), pingRedis(deps.redis)])
     const ok = database && redis

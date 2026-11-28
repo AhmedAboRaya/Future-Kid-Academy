@@ -53,12 +53,16 @@ export function poolOf(db: Database): pg.Pool {
  * because PgBouncer in transaction mode does not forward startup options.
  */
 export function createDatabase(options: DatabaseOptions): Database {
+  const isRemote =
+    !options.connectionString.includes('127.0.0.1') &&
+    !options.connectionString.includes('localhost')
   const pool = new pg.Pool({
     connectionString: options.connectionString,
     max: options.max ?? 10,
     application_name: options.applicationName,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
+    ssl: isRemote ? { rejectUnauthorized: false } : undefined,
     types,
   })
   // An idle client error must not crash the process; the next checkout reconnects.
@@ -69,7 +73,7 @@ export function createDatabase(options: DatabaseOptions): Database {
 }
 
 /** Readiness probe: true only if a trivial query completes within `timeoutMs`. */
-export async function pingDatabase(db: Database, timeoutMs = 2_000): Promise<boolean> {
+export async function pingDatabase(db: Database, timeoutMs = 5_000): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined
   try {
     const query = poolOf(db).query('select 1 as ok')
