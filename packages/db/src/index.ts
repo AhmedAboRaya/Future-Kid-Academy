@@ -1,6 +1,6 @@
 import type { QueryResult, QueryResultRow } from 'pg'
 export { requireTestTargets, type ResetOptions } from './test-target.mjs'
-export { createDatabase, pingDatabase, type Database, type DatabaseOptions } from './database'
+export { createDatabase, pingDatabase, poolOf, type Database, type DatabaseOptions } from './database'
 export {
   withTenant,
   withOrganizationOnly,
