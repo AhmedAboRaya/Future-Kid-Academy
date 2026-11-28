@@ -1,5 +1,0 @@
-src/**
-test/**
-*.test.ts
-*.config.ts
-tsconfig.json
