@@ -1,7 +1,7 @@
 import path from 'node:path'
 import type { NextConfig } from 'next'
 
-const apiInternalUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000'
+const apiInternalUrl = process.env.API_INTERNAL_URL ?? 'https://future-kid-academy-back.vercel.app'
 
 /**
  * Baseline security headers for every route. The Content-Security-Policy is set
