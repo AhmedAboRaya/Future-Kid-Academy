@@ -1,7 +1,17 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
-  "globalEnv": ["APP_ENV", "NODE_ENV"],
+  "globalEnv": [
+    "APP_ENV",
+    "NODE_ENV",
+    "PORT",
+    "DATABASE_URL",
+    "MIGRATION_DATABASE_URL",
+    "DATA_ENCRYPTION_KEY",
+    "JWT_ACCESS_SECRET",
+    "REDIS_URL",
+    "LOG_LEVEL"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

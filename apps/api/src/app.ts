@@ -136,9 +136,10 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   )
 
   // The API only serves JSON: nothing may be framed, scripted or embedded.
-  const helmetFn = typeof helmet === 'function' ? helmet : ((helmet as unknown as { default: typeof helmet }).default ?? helmet)
+  const helmetFn: any = typeof helmet === 'function' ? helmet : ((helmet as any)?.default ?? helmet)
+  // @ts-ignore
   app.use(
-    (helmetFn as unknown as typeof helmet)({
+    helmetFn({
       contentSecurityPolicy: {
         useDefaults: false,
         directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], baseUri: ["'none'"] },
