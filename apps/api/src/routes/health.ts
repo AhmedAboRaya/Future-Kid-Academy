@@ -1,4 +1,4 @@
-import { pingDatabase, type Database } from '@fk/db'
+import { pingDatabase, poolOf, type Database } from '@fk/db'
 import type { HealthCheck } from '@fk/shared'
 import { Router } from 'express'
 import type { Redis } from 'ioredis'
@@ -24,10 +24,17 @@ export function healthRouter(deps: { db: Database; redis: Redis }): Router {
 
   router.get('/db', async (_req, res) => {
     try {
-      const ok = await pingDatabase(deps.db)
-      res.json({ status: ok ? 'ok' : 'fail', database: ok ? 'connected' : 'disconnected' })
+      const start = Date.now()
+      const result = await poolOf(deps.db).query('select 1 as ok')
+      res.json({ status: 'ok', database: 'connected', latencyMs: Date.now() - start, result: result.rows })
     } catch (err: any) {
-      res.status(500).json({ status: 'fail', error: err?.message || String(err) })
+      res.status(500).json({
+        status: 'fail',
+        database: 'disconnected',
+        error: err?.message || String(err),
+        code: err?.code,
+        detail: err?.detail,
+      })
     }
   })
 
