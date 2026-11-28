@@ -1,5 +1,5 @@
 import { createDatabase } from '@fk/db'
-import { createApp, createServices } from './app'
+import { createApp, createServices } from './create-app'
 import { loadConfig } from './config'
 import { createLogger, createRedis } from '@fk/node'
 
