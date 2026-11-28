@@ -56,15 +56,15 @@ const SELECT_BASELINE = `SELECT status, check_in AS "checkIn", check_out AS "che
 
 type AttendanceBaseline = {
   status: string
-  checkIn: string | Date | null | undefined
-  checkOut: string | Date | null | undefined
-  note: string
+  checkIn?: string | Date | null
+  checkOut?: string | Date | null
+  note?: string | null
 }
 const attendanceTimestamp = (value: string | Date | null | undefined) =>
   value == null ? null : value instanceof Date ? value.getTime() : Date.parse(value)
 function attendanceMatches(
-  expected: AttendanceBaseline | null,
-  current: AttendanceBaseline | null,
+  expected: any,
+  current: any,
 ) {
   if (expected === null || current === null) return expected === current
   return (
