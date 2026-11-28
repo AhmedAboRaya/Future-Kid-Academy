@@ -391,11 +391,11 @@ export async function previewWeeklyWeek(
     outside = await calendar(
       tx,
       p,
-      scheduled,
+      scheduled as any,
       patches.map((p) => p.id),
     )
   conflicts(
-    scheduled.map((r) => ({ ...r, date: weekStart })),
+    scheduled.map((r) => ({ ...r, date: weekStart })) as any,
     outside,
     p,
     issues,
