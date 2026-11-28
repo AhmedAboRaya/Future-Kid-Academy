@@ -11,6 +11,7 @@ export default defineConfig({
   platform: 'node',
   sourcemap: true,
   clean: true,
+  splitting: false,
   skipNodeModulesBundle: true,
   noExternal: [/^@fk\//],
 })

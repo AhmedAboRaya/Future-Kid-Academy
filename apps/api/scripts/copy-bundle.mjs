@@ -1,10 +1,12 @@
-import { copyFileSync } from 'node:fs'
+import { cpSync, copyFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const distSrc = resolve(import.meta.dirname, '../dist/server.js')
-const appJs = resolve(import.meta.dirname, '../app.js')
-const indexJs = resolve(import.meta.dirname, '../index.js')
+const distDir = resolve(import.meta.dirname, '../dist')
+const apiDir = resolve(import.meta.dirname, '../api')
 
-copyFileSync(distSrc, appJs)
-copyFileSync(distSrc, indexJs)
-console.log('[bundle] Copied bundled dist/server.js to app.js and index.js for Vercel')
+mkdirSync(apiDir, { recursive: true })
+// Copy entire dist directory into api so all chunks, assets, and maps exist in api/
+cpSync(distDir, apiDir, { recursive: true })
+// Ensure api/index.js exists and is the main server handler
+copyFileSync(resolve(distDir, 'server.js'), resolve(apiDir, 'index.js'))
+console.log('[bundle] Copied all dist files and chunks to api/ for Vercel')
