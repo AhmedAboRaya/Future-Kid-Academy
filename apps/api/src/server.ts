@@ -4,39 +4,59 @@ import { loadConfig } from './config'
 import { createLogger, createRedis } from '@fk/node'
 
 let appInstance: any = null
+let initError: any = null
 
 export function getApp() {
   if (appInstance) return appInstance
-  let config
+  if (initError) throw initError
+
   try {
-    config = loadConfig()
+    const config = loadConfig()
+    const logger = createLogger(config.LOG_LEVEL, 'api')
+    const db = createDatabase({
+      connectionString: config.DATABASE_URL,
+      max: config.DATABASE_POOL_MAX,
+      applicationName: 'fk-api',
+    })
+    const redis = createRedis(config.REDIS_URL, 'fk-api')
+    const services = createServices({ config, logger, db, redis })
+    const app = createApp({ config, logger, db, redis }, { services })
+
+    app.get('/', (_req, res) => {
+      res.json({
+        status: 'ok',
+        service: 'Future Kid API',
+        time: new Date().toISOString(),
+      })
+    })
+
+    appInstance = app
+    return appInstance
   } catch (err) {
-    process.stderr.write(`[api] ${(err as Error).message}\n`)
+    initError = err
     throw err
   }
-
-  const logger = createLogger(config.LOG_LEVEL, 'api')
-  const db = createDatabase({
-    connectionString: config.DATABASE_URL,
-    max: config.DATABASE_POOL_MAX,
-    applicationName: 'fk-api',
-  })
-  const redis = createRedis(config.REDIS_URL, 'fk-api')
-  const services = createServices({ config, logger, db, redis })
-  const app = createApp({ config, logger, db, redis }, { services })
-
-  // Provide a friendly health status at root
-  app.get('/', (_req, res) => {
-    res.json({ status: 'ok', service: 'Future Kid API', time: new Date().toISOString() })
-  })
-
-  appInstance = app
-  return appInstance
 }
 
 export default function handler(req: any, res: any) {
-  const app = getApp()
-  return app(req, res)
+  try {
+    const app = getApp()
+    return app(req, res)
+  } catch (err: any) {
+    res.statusCode = 500
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.end(
+      JSON.stringify(
+        {
+          error: 'API Startup Error',
+          message: err?.message || String(err),
+          missingOrInvalidEnv: err?.issues || undefined,
+        },
+        null,
+        2,
+      ),
+    )
+  }
 }
 
 function main() {
@@ -87,7 +107,6 @@ function main() {
   process.on('SIGINT', () => shutdown('SIGINT'))
 }
 
-// Only listen on port if not running in a serverless environment (like Vercel)
 if (!process.env.VERCEL) {
   main()
 }
