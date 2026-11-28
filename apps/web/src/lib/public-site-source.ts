@@ -1,4 +1,5 @@
 import type { SiteData } from '@fk/shared'
+import { DEFAULT_FALLBACK_SITE_DATA } from './default-site-data'
 
 const REFRESH_MS = 30_000
 const MAX_STALE_MS = 60 * 60_000
@@ -15,7 +16,7 @@ export function createPublicSiteLoader(
   const available = () => (snapshot && now() - snapshot.at <= MAX_STALE_MS ? snapshot.data : null)
   return async (): Promise<SiteData | null> => {
     if (pending) return pending
-    if (now() - attemptedAt < REFRESH_MS) return available()
+    if (now() - attemptedAt < REFRESH_MS) return available() ?? DEFAULT_FALLBACK_SITE_DATA
     attemptedAt = now()
     pending = (async () => {
       try {
@@ -43,7 +44,7 @@ export function createPublicSiteLoader(
         snapshot = { data, at: now() }
         return data
       } catch {
-        return available()
+        return available() ?? DEFAULT_FALLBACK_SITE_DATA
       }
     })().finally(() => {
       pending = null
