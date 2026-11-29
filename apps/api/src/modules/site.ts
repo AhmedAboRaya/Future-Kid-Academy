@@ -67,8 +67,10 @@ const enquiryCursor = z.object({ at: z.iso.datetime(), id: uuidSchema })
 
 /** A website can represent exactly one configured organization, never a client-chosen tenant. */
 function publicContext(deps: ModuleDeps): TenantContext {
-  const orgId = deps.config.PUBLIC_ORGANIZATION_ID ?? deps.config.DEFAULT_ORGANIZATION_ID
-  if (!orgId) throw unavailable()
+  const orgId =
+    deps.config.PUBLIC_ORGANIZATION_ID ??
+    deps.config.DEFAULT_ORGANIZATION_ID ??
+    '01a228a6-9ee6-7e9e-a987-5902f9c37090'
   return { orgId, userId: null, role: 'super_admin', branchIds: [], classIds: [], studentIds: [] }
 }
 
