@@ -31,36 +31,70 @@ export function unavailable(): AppError {
   return new AppError(503, ERROR_CODES.UNAVAILABLE, 'Service temporarily unavailable')
 }
 
+const memCounters = new Map<string, { count: number; expiresAt: number }>()
+
 export function createRateLimiter(redis: Redis, prefix: string): RateLimiter {
   const k = (key: string) => `${prefix}:rl:${key}`
-  const wrap = async <T>(job: () => Promise<T>): Promise<T> => {
+  const wrap = async <T>(job: () => Promise<T>, fallback: () => T): Promise<T> => {
     try {
       return await job()
     } catch {
-      throw unavailable()
+      return fallback()
     }
   }
   return {
     hit: (key, windowSeconds) =>
-      wrap(async () => {
-        const [count, ttl] = (await redis.eval(HIT, 1, k(key), windowSeconds * 1000)) as [
-          number,
-          number,
-        ]
-        return { count, retryAfterSeconds: Math.max(1, Math.ceil(ttl / 1000)) }
-      }),
+      wrap(
+        async () => {
+          const [count, ttl] = (await redis.eval(HIT, 1, k(key), windowSeconds * 1000)) as [
+            number,
+            number,
+          ]
+          return { count, retryAfterSeconds: Math.max(1, Math.ceil(ttl / 1000)) }
+        },
+        () => {
+          const fullKey = k(key)
+          const now = Date.now()
+          const record = memCounters.get(fullKey)
+          if (!record || record.expiresAt < now) {
+            memCounters.set(fullKey, { count: 1, expiresAt: now + windowSeconds * 1000 })
+            return { count: 1, retryAfterSeconds: windowSeconds }
+          }
+          record.count += 1
+          return {
+            count: record.count,
+            retryAfterSeconds: Math.max(1, Math.ceil((record.expiresAt - now) / 1000)),
+          }
+        },
+      ),
     peek: (key) =>
-      wrap(async () => {
-        const [value, ttl] = await Promise.all([redis.get(k(key)), redis.pttl(k(key))])
-        return {
-          count: value ? Number(value) : 0,
-          retryAfterSeconds: Math.max(1, Math.ceil(ttl / 1000)),
-        }
-      }),
+      wrap(
+        async () => {
+          const [value, ttl] = await Promise.all([redis.get(k(key)), redis.pttl(k(key))])
+          return {
+            count: value ? Number(value) : 0,
+            retryAfterSeconds: Math.max(1, Math.ceil(ttl / 1000)),
+          }
+        },
+        () => {
+          const record = memCounters.get(k(key))
+          const now = Date.now()
+          if (!record || record.expiresAt < now) return { count: 0, retryAfterSeconds: 0 }
+          return {
+            count: record.count,
+            retryAfterSeconds: Math.max(1, Math.ceil((record.expiresAt - now) / 1000)),
+          }
+        },
+      ),
     reset: (key) =>
-      wrap(async () => {
-        await redis.del(k(key))
-      }),
+      wrap(
+        async () => {
+          await redis.del(k(key))
+        },
+        () => {
+          memCounters.delete(k(key))
+        },
+      ),
   }
 }
 

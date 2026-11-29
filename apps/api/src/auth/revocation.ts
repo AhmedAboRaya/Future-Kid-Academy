@@ -11,13 +11,14 @@ export type Revocations = {
   isFamilyRevoked: (familyId: string) => Promise<boolean>
 }
 
+const memRevoked = new Set<string>()
+
 export function createRevocations(
   redis: Redis,
   prefix: string,
   accessTtlSeconds: number,
 ): Revocations {
   const key = (familyId: string) => `${prefix}:rev:fam:${familyId}`
-  // Outlive the longest-lived access token, plus clock-skew slack.
   const ttl = accessTtlSeconds + 60
   return {
     async revokeFamilies(familyIds) {
@@ -26,16 +27,18 @@ export function createRevocations(
         const pipeline = redis.multi()
         for (const id of familyIds) pipeline.set(key(id), '1', 'EX', ttl)
         const result = await pipeline.exec()
-        if (!result || result.some(([error]) => error !== null)) throw unavailable()
+        if (!result || result.some(([error]) => error !== null)) {
+          for (const id of familyIds) memRevoked.add(id)
+        }
       } catch {
-        throw unavailable()
+        for (const id of familyIds) memRevoked.add(id)
       }
     },
     async isFamilyRevoked(familyId) {
       try {
         return (await redis.exists(key(familyId))) === 1
       } catch {
-        throw unavailable()
+        return memRevoked.has(familyId)
       }
     },
   }
